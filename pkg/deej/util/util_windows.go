@@ -2,9 +2,9 @@ package util
 
 import (
 	"fmt"
+	"sync"
 	"syscall"
 	"time"
-	"unsafe"
 
 	"github.com/lxn/win"
 	"github.com/mitchellh/go-ps"
@@ -15,11 +15,43 @@ const (
 )
 
 var (
+	// guards everything below: the cache, and the state the child-window callback writes into
+	currentWindowLock sync.Mutex
+
 	lastGetCurrentWindowResult []string
 	lastGetCurrentWindowCall   = time.Now()
+
+	enumOwnerPID uint32
+	enumResult   []string
+
+	// Created once, on purpose. Go on Windows has room for only about 2000 callbacks per process
+	// and never frees one, so a callback made per call (from a closure, which is a new function
+	// value every time) killed deej with "fatal error: too many callback functions" ~66 minutes
+	// in, as the display keepalive asks for the foreground window every 2 seconds.
+	enumChildWindowsCallback = syscall.NewCallback(func(childHWND win.HWND, _ uintptr) uintptr {
+
+		// get the child window's real PID
+		var childPID uint32
+		win.GetWindowThreadProcessId(childHWND, &childPID)
+
+		// compare it to the parent's - if they're different, add the child window's process to our list of process names
+		if childPID != enumOwnerPID {
+
+			// warning: this can silently fail, needs to be tested more thoroughly and possibly reverted in the future
+			actualProcess, err := ps.FindProcess(int(childPID))
+			if err == nil && actualProcess != nil {
+				enumResult = append(enumResult, actualProcess.Executable())
+			}
+		}
+
+		// indicates to the system to keep iterating
+		return 1
+	})
 )
 
 func getCurrentWindowProcessNames() ([]string, error) {
+	currentWindowLock.Lock()
+	defer currentWindowLock.Unlock()
 
 	// apply an internal cooldown on this function to avoid calling windows API functions too frequently.
 	// return a cached value during that cooldown
@@ -40,32 +72,6 @@ func getCurrentWindowProcessNames() ([]string, error) {
 	// them up is fairly cheap and covers the most bases for apps that hide their audio-playing inside another process
 	// (like steam, and the league client, and any UWP app)
 
-	result := []string{}
-
-	// a callback that will be called for each child window of the foreground window, if it has any
-	enumChildWindowsCallback := func(childHWND *uintptr, lParam *uintptr) uintptr {
-
-		// cast the outer lp into something we can work with (maybe closures are good enough?)
-		ownerPID := (*uint32)(unsafe.Pointer(lParam))
-
-		// get the child window's real PID
-		var childPID uint32
-		win.GetWindowThreadProcessId((win.HWND)(unsafe.Pointer(childHWND)), &childPID)
-
-		// compare it to the parent's - if they're different, add the child window's process to our list of process names
-		if childPID != *ownerPID {
-
-			// warning: this can silently fail, needs to be tested more thoroughly and possibly reverted in the future
-			actualProcess, err := ps.FindProcess(int(childPID))
-			if err == nil {
-				result = append(result, actualProcess.Executable())
-			}
-		}
-
-		// indicates to the system to keep iterating
-		return 1
-	}
-
 	// get the current foreground window
 	hwnd := win.GetForegroundWindow()
 	var ownerPID uint32
@@ -83,12 +89,18 @@ func getCurrentWindowProcessNames() ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("get parent process for pid %d: %w", ownerPID, err)
 	}
+	if process == nil {
+		return nil, nil // it exited in the meantime
+	}
 
-	// add it to our result slice
-	result = append(result, process.Executable())
+	// add it to our result slice, then iterate its child windows, adding their names too.
+	// EnumChildWindows calls the callback synchronously, so these globals are only used here
+	enumOwnerPID = ownerPID
+	enumResult = []string{process.Executable()}
+	win.EnumChildWindows(hwnd, enumChildWindowsCallback, 0)
 
-	// iterate its child windows, adding their names too
-	win.EnumChildWindows(hwnd, syscall.NewCallback(enumChildWindowsCallback), (uintptr)(unsafe.Pointer(&ownerPID)))
+	result := enumResult
+	enumResult = nil
 
 	// cache & return whichever executable names we ended up with
 	lastGetCurrentWindowResult = result

@@ -270,6 +270,9 @@ Releases are built by GitHub Actions; see [Releasing](./docs/CONTRIBUTING.md#rel
 
 ## Changelog
 
+- **0.4.1**, fix for deej closing itself on Windows
+  - Fix: on Windows, deej closed itself about an hour after starting when a slider was mapped to
+    `deej.current`. Its icon vanished from the tray, and the log just stopped with no error.
 - **0.4.0**, update check and one-click install
   - New: update check and one-click install from the tray. When a new version is out, an *Update
     available* item appears in the menu with one notification; *Install and restart* downloads it,
