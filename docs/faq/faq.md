@@ -110,7 +110,7 @@ Another option for Windows users is to open the Device Manager (right-click the 
 
 Generally speaking, you'll be able to find your serial port by listing your serial devices with a command such as `ls /dev/ttyUSB* /dev/ttyACM*` and choosing the one that makes the most sense. You can also disconnect your device, run the command again and compare both outputs to find the one that's now missing.
 
-> Please keep in mind that deej's config.yaml file requires you to use the full path, such as `/dev/ttyUSB1`. Your user also needs to be in the `dialout` group to open it.
+> Please keep in mind that deej's config.yaml file requires you to use the full path, such as `/dev/ttyUSB1`. Your user also needs to be in the group that owns the port to open it: `dialout` on most distributions, `uucp` on Arch-based ones (`ls -l /dev/ttyUSB0` shows it).
 
 <sub>_Tags: #comport, #serialport, #devicemanager_</sub>
 

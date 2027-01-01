@@ -129,6 +129,8 @@ Same scheme as the author's wled-audio-sync and RivalGUI repos. Full steps are i
     exe's folder.
     - `repairAutostart` re-points the entry only when its stored path no longer exists.
     - Mirrors wled-audio-sync's implementation.
+  - **`port_*`:** the message for a port deej was denied. On Windows that means it's busy; on Linux the user
+    isn't in the port's group, which the message names.
   - **`util_*`:** foreground-window lookup and opening files.
   - **`cmd/console_*`:** `attachConsole` for `-version` in the `-H=windowsgui` build.
 

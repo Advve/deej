@@ -161,13 +161,14 @@ func (d *Deej) run() {
 		if err := d.serial.Start(); err != nil {
 			d.logger.Warnw("Failed to start first-time serial connection", "error", err)
 
-			// If the port is busy, that's because something else is connected - notify and quit
+			// access denied: on Windows something else is connected, elsewhere the user isn't allowed
+			// to open serial ports - say which, and quit
 			if errors.Is(err, os.ErrPermission) {
-				d.logger.Warnw("Serial port seems busy, notifying user and closing",
+				d.logger.Warnw("Access to the serial port was denied, notifying user and closing",
 					"comPort", d.config.ConnectionInfo.COMPort)
 
 				d.notifier.Notify(fmt.Sprintf("Can't connect to %s!", d.config.ConnectionInfo.COMPort),
-					"This serial port is busy, make sure to close any serial monitor or other deej instance.")
+					portDeniedMessage(d.config.ConnectionInfo.COMPort))
 
 				d.signalStop()
 

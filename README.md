@@ -228,7 +228,12 @@ Download deej from the [latest release](https://github.com/Advve/deej/releases/l
    ```
    The log goes to `~/.local/state/deej/` (`$XDG_CONFIG_HOME` and `$XDG_STATE_HOME` are respected). Keeping `config.yaml` in the same folder as the program, like on Windows, works too.
 2. Set `com_port` in `~/.config/deej/config.yaml`, usually `/dev/ttyUSB0`.
-3. Make sure your user can open serial ports: `sudo usermod -aG dialout $USER`, then log out and back in.
+3. Make sure your user can open serial ports, then log out and back in:
+   ```bash
+   sudo usermod -aG dialout $USER    # Debian, Ubuntu, Fedora
+   sudo usermod -aG uucp $USER       # Arch, CachyOS, Manjaro
+   ```
+   On other distributions, `ls -l /dev/ttyUSB0` shows the group to use.
 4. Use Linux app names in `slider_mapping` (`spotify`, not `spotify.exe`).
 
 The tray icon uses the StatusNotifierItem (AppIndicator) standard. KDE Plasma, Xfce, Cinnamon, MATE, Budgie and most other desktops show it. GNOME needs the "AppIndicator and KStatusNotifierItem Support" extension, which Ubuntu enables by default. Without a tray, deej still works but has no icon. Stop it with `pkill deej` (or whatever you named the file). "Edit configuration" in the tray menu opens `config.yaml` in your default text editor, and **Start at login** adds deej to your desktop's autostart (`~/.config/autostart/deej.desktop`).
@@ -259,7 +264,8 @@ Releases are built by GitHub Actions; see [Releasing](./docs/CONTRIBUTING.md#rel
 - **"Waiting for COMx"**: the board isn't plugged in, or the port in `config.yaml` is wrong. deej keeps waiting and connects as soon as the port appears. The port can change when you use a different USB socket; Device Manager shows the current one.
 - **Flashing the board while deej runs**: deej retries the port every 2 seconds and lets go of a busy one, but the upload can occasionally lose the race for the port. If it does, upload again, or quit deej while flashing.
 - **deej connects but nothing happens when you move a slider**: check the board in the Arduino serial monitor first. With the original deej and a CH340 board, it can also be the driver problem this fork fixes.
-- **"This serial port is busy"**: close the Arduino serial monitor, or any other program using the port.
+- **"This serial port is busy"** (Windows): close the Arduino serial monitor, or any other program using the port.
+- **"Your user isn't allowed to open this serial port"** (Linux): add your user to the group that owns the port, `dialout` on most distributions or `uucp` on Arch-based ones. See [step 3 of the Linux setup](#linux).
 - deej writes a log to `logs/deej-latest-run.log` next to the executable, or on Linux with the config in `~/.config/deej`, to `~/.local/state/deej/deej-latest-run.log`. The first lines say which config file and log folder it uses.
 
 ## Credits
@@ -270,6 +276,10 @@ Releases are built by GitHub Actions; see [Releasing](./docs/CONTRIBUTING.md#rel
 
 ## Changelog
 
+- **0.4.3**, clearer serial port error on Linux
+  - Fix: on Linux, when deej wasn't allowed to open the serial port, it said the port was busy. It
+    now says that access is missing, and names the group to join.
+  - Docs: the Linux setup covers Arch-based distributions, where that group is `uucp`, not `dialout`.
 - **0.4.2**, fix for the tray icon on Linux
   - Fix: on Linux, the tray icon was blank and clicking it did nothing, so the menu (edit the
     config, start at login, updates, quit) couldn't be opened.
