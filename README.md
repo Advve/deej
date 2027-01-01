@@ -276,6 +276,9 @@ Releases are built by GitHub Actions; see [Releasing](./docs/CONTRIBUTING.md#rel
 
 ## Changelog
 
+- **0.4.4**, Spotify works again on Linux
+  - Fix: on Linux, deej didn't see apps that play straight to PipeWire, such as newer versions of
+    Spotify, so their sliders did nothing. `deej.unmapped` now includes these apps too.
 - **0.4.3**, clearer serial port error on Linux
   - Fix: on Linux, when deej wasn't allowed to open the serial port, it said the port was busy. It
     now says that access is missing, and names the group to join.

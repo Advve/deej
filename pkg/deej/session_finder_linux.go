@@ -8,6 +8,13 @@ import (
 	"go.uber.org/zap"
 )
 
+const (
+	processBinaryProperty = "application.process.binary"
+
+	// PipeWire sets this on the two ends of a loopback or filter
+	linkGroupProperty = "node.link-group"
+)
+
 type paSessionFinder struct {
 	logger        *zap.SugaredLogger
 	sessionLogger *zap.SugaredLogger
@@ -128,8 +135,10 @@ func (sf *paSessionFinder) enumerateAndAddSessions(sessions *[]Session) error {
 		return fmt.Errorf("get sink input list: %w", err)
 	}
 
+	clients := sf.getClientProperties()
+
 	for _, info := range reply {
-		name, ok := info.Properties["application.process.binary"]
+		name, ok := sinkInputProcessName(info.Properties, clients[info.ClientIndex])
 
 		if !ok {
 			sf.logger.Warnw("Failed to get sink input's process name",
@@ -139,7 +148,7 @@ func (sf *paSessionFinder) enumerateAndAddSessions(sessions *[]Session) error {
 		}
 
 		// create the deej session object
-		newSession := newPASession(sf.sessionLogger, sf.client, info.SinkInputIndex, info.Channels, name.String())
+		newSession := newPASession(sf.sessionLogger, sf.client, info.SinkInputIndex, info.Channels, name)
 
 		// add it to our slice
 		*sessions = append(*sessions, newSession)
@@ -147,4 +156,43 @@ func (sf *paSessionFinder) enumerateAndAddSessions(sessions *[]Session) error {
 	}
 
 	return nil
+}
+
+// getClientProperties returns the properties of every connected app, by client index. Without them
+// deej still finds the streams that name their own process, so a failure here isn't fatal.
+func (sf *paSessionFinder) getClientProperties() map[uint32]proto.PropList {
+	reply := proto.GetClientInfoListReply{}
+
+	if err := sf.client.Request(&proto.GetClientInfoList{}, &reply); err != nil {
+		sf.logger.Warnw("Failed to get client list", "error", err)
+		return nil
+	}
+
+	clients := make(map[uint32]proto.PropList, len(reply))
+	for _, info := range reply {
+		clients[info.ClientIndex] = info.Properties
+	}
+
+	return clients
+}
+
+// sinkInputProcessName returns the name of the program that plays a stream. PulseAudio apps have it
+// on the stream itself. Apps that use PipeWire directly (e.g. Spotify) often have it only on the
+// client that owns the stream.
+func sinkInputProcessName(stream, client proto.PropList) (string, bool) {
+	if name, ok := stream[processBinaryProperty]; ok {
+		return name.String(), true
+	}
+
+	// loopbacks and filters (e.g. an equalizer) carry other apps' sound. they aren't apps of their
+	// own, and deej.unmapped would turn down everything that goes through them
+	if _, ok := stream[linkGroupProperty]; ok {
+		return "", false
+	}
+
+	if name, ok := client[processBinaryProperty]; ok {
+		return name.String(), true
+	}
+
+	return "", false
 }

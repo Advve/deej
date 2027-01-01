@@ -321,8 +321,10 @@ At this point, make sure that your desired app is playing some audio, and then t
 On Linux, deej uses the name PulseAudio (or PipeWire) reports as `application.process.binary`. While the app is playing audio, run:
 
 ```bash
-pactl list sink-inputs | grep application.process.binary
+pactl list clients | grep application.process.binary
 ```
+
+This lists every program connected to the sound server, including ones that aren't playing anything.
 
 <sub>_Tags: #app, #exe, #process, #name, #linux_</sub>
 
