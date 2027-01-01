@@ -276,6 +276,9 @@ Releases are built by GitHub Actions; see [Releasing](./docs/CONTRIBUTING.md#rel
 
 ## Changelog
 
+- **0.4.5**, fix for restarting after an update
+  - Fix: after **Install and restart**, deej closed but didn't start again. The version you have now
+    does the restart, so updating to this one can still need a manual start. Later updates won't.
 - **0.4.4**, Spotify works again on Linux
   - Fix: on Linux, deej didn't see apps that play straight to PipeWire, such as newer versions of
     Spotify, so their sliders did nothing. `deej.unmapped` now includes these apps too.

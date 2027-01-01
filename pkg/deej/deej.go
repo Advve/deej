@@ -119,6 +119,12 @@ func (d *Deej) Initialize() error {
 	} else {
 		d.setupInterruptHandler()
 		d.initializeTray(d.run)
+
+		// closing the tray gets us here while run() is still finishing up. returning ends the program,
+		// so after an update wait for run() to start the new copy; it exits by itself
+		if d.restartExe != "" {
+			select {}
+		}
 	}
 
 	return nil
