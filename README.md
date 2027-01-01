@@ -270,6 +270,9 @@ Releases are built by GitHub Actions; see [Releasing](./docs/CONTRIBUTING.md#rel
 
 ## Changelog
 
+- **0.4.2**, fix for the tray icon on Linux
+  - Fix: on Linux, the tray icon was blank and clicking it did nothing, so the menu (edit the
+    config, start at login, updates, quit) couldn't be opened.
 - **0.4.1**, fix for deej closing itself on Windows
   - Fix: on Windows, deej closed itself about an hour after starting when a slider was mapped to
     `deej.current`. Its icon vanished from the tray, and the log just stopped with no error.
